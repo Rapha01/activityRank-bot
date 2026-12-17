@@ -1,4 +1,4 @@
-/* 
+/*
   Code adapted from @sapphiredev (code owned by @favna), under the *Unlicense*
   https://github.com/sapphiredev/examples/blob/main/examples/with-typescript-complete/src/commands/General/eval.ts
  */
@@ -31,29 +31,18 @@ export default command({
     await interaction.deferReply({ ephemeral });
 
     let code = options.eval;
-    const async = options.async ?? serverId !== undefined;
 
-    if (async) {
+    if (serverId) {
       code = outdent`
-        (async () => {\n
-          ${code}\n
-        })();`;
-    } else if (serverId) {
-      code = outdent`
-        (async () => {
-          const res = await this.client.shard.broadcastEval(async c => {
-            if (!c.shard.client.guilds.cache.has("${serverId}")) {
-              return null;
-            } else {
-              ${code}
-            }
-          });
-          return res.find(d => d !== null);
-        })();`;
+        const IGNORE = Symbol();
+        const res = await this.client.shard.broadcastEval(async client => {
+          if (!client.guilds.cache.has("${serverId}")) {
+            return IGNORE;
+          }
+          ${code}
+        });
+        return res.find(d => d !== IGNORE);`;
     }
-
-    const depth = options.depth ?? 3;
-    const showHidden = options['show-hidden'] ?? false;
 
     let success = true;
     let result = null;
@@ -61,11 +50,11 @@ export default command({
     console.log('Eval used\n\n', code, '\n\n');
 
     try {
-      // add context to eval (accessed via `this`)
-      const ctx = { interaction, client: interaction.client };
+      // biome-ignore lint/complexity/useArrowFunction: necessary to get prototype
+      const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
-      // biome-ignore lint/security/noGlobalEval: necessary
-      result = await eval.call(ctx, code);
+      const fn = new AsyncFunction('interaction', 'client', `"use strict";\n${code}`);
+      result = await fn(interaction, interaction.client);
     } catch (err) {
       if (err && err instanceof Error && err.stack) {
         console.error('Error found in eval command:\n', err);
@@ -75,6 +64,9 @@ export default command({
     }
 
     if (typeof result !== 'string') {
+      const depth = options.depth ?? 4;
+      const showHidden = options['show-hidden'] ?? false;
+
       result = inspect(result, { depth, showHidden, numericSeparator: true });
     }
 
