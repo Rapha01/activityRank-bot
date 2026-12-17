@@ -1,5 +1,11 @@
 # Changelog
 
+## 7.16.8
+
+### Patch Changes
+
+- [#229](https://github.com/Rapha01/activityRank-bot/pull/229) [`9c6d74a`](https://github.com/Rapha01/activityRank-bot/commit/9c6d74af58374e2dc72cfbbbec2fd0dfeda0fd17) Thanks [@piemot](https://github.com/piemot)! - Fix /eval command
+
 ## 7.16.7
 
 ### Patch Changes
